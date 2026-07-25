@@ -5096,6 +5096,44 @@ a.about-link:hover {
     letter-spacing: 0.02em;
 }
 
+.pv-pricing-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-16);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card, 8px);
+    background: color-mix(in srgb, var(--bg-card) 86%, var(--bg) 14%);
+}
+
+.pv-pricing-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-12);
+    color: var(--text);
+    font-size: var(--fs-body);
+    font-weight: 500;
+}
+
+.pv-pricing-hint {
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+    font-weight: 400;
+}
+
+.pv-pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px var(--space-12);
+}
+
+@media (max-width: 640px) {
+    .pv-pricing-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* ── Preset Setup 引导 ── */
 .pv-setup-hint {
     font-size: var(--fs-caption);

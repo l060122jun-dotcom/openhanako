@@ -64,6 +64,8 @@ import {
 import { denySecretMutationWithoutScope, denyWithoutScope } from "../http/capability-guard.ts";
 import { recordSecurityAuditEvent } from "../http/security-audit.ts";
 import { readUserProfile, writeUserProfile } from "../../lib/user-profile-store.ts";
+import { ProviderPricingStore } from "../../core/provider-pricing-store.ts";
+import { DEFAULT_PROVIDER_PRICING_CATALOG } from "../../shared/provider-pricing.ts";
 
 function hasOwn(value: any, key: string) {
   return !!value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, key);
@@ -214,6 +216,9 @@ export function createConfigRoute(engine: any) {
 
       // 供应商列表（附带 model_count）
       const rawProviders = engine.providerRegistry.getAllProvidersRaw();
+      const pricingCatalog = engine.hanakoHome
+        ? new ProviderPricingStore(engine.hanakoHome).load()
+        : DEFAULT_PROVIDER_PRICING_CATALOG;
       const providerEntries: Record<string, any> = {};
       for (const [name, p] of Object.entries(rawProviders) as [string, any][]) {
         const entry = engine.providerRegistry.get(name);
@@ -224,9 +229,11 @@ export function createConfigRoute(engine: any) {
           headers: maskProviderHeaders(p.headers || {}),
           models: p.models || [],
           model_count: (p.models || []).length,
+          pricing: p.pricing || pricingCatalog.providers[name] || null,
         };
       }
       config.providers = providerEntries;
+      config.pricing_catalog = pricingCatalog.providers;
 
       // 自动注入全局字段（schema-driven）
       injectGlobalFields(config, engine);

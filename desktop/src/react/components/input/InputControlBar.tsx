@@ -4,6 +4,7 @@ import { ContextRing } from './ContextRing';
 import { ThinkingLevelButton } from './ThinkingLevelButton';
 import { ModelSelector } from './ModelSelector';
 import { SendButton } from './SendButton';
+import { ConversationUsageStats } from './ConversationUsageStats';
 import type { ThinkingLevel } from '../../stores/model-slice';
 import type { Model } from '../../types';
 import type { SessionModel } from '../../stores/chat-types';
@@ -74,6 +75,11 @@ export const InputControlBar = memo(function InputControlBar(props: Props) {
         <PlanModeButton mode={permissionMode} onChange={onPermissionModeChange} locked={planModeLocked} />
         <ContextRing />
       </div>
+      <ConversationUsageStats
+        isStreaming={isStreaming}
+        sessionModel={sessionModel}
+        t={t}
+      />
       <div className={styles['input-controls']}>
         {showThinking ? (
           <div className={styles['model-split-control']}>
