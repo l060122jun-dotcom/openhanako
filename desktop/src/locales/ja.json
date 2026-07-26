@@ -1496,7 +1496,7 @@
       "configIncomplete": "このプロバイダー設定は未完了です。API Key、Base URL を入力し、モデルを追加または取得してください。",
       "selectHint": "プロバイダーを選択して詳細を表示",
       "addCustom": "カスタムプロバイダーを追加",
-      "pricingTitle": "Token 料金",
+      "pricingTitle": "モデル Token 料金",
       "pricingHint": "100 万 Token あたり。空欄可",
       "pricingCurrency": "通貨",
       "pricingCny": "人民元 ¥",
@@ -1506,7 +1506,8 @@
       "pricingCacheWrite": "キャッシュ書き込み",
       "pricingOutput": "出力",
       "pricingSource": "料金情報の出典（任意）",
-      "pricingCustomSource": "カスタムプロバイダー料金",
+      "pricingCustomSource": "カスタムモデル料金",
+      "pricingInvalid": "料金には 0 以上の数値を入力してください",
       "noKey": "未設定",
       "remove": "削除",
       "deleteConfirm": "プロバイダー {name} を削除しますか？関連するモデルも削除されます。"

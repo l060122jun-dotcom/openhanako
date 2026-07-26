@@ -1231,6 +1231,46 @@ describe("updateModelEntry type field", () => {
     });
   });
 
+  it("persists and clears custom pricing on an individual model", () => {
+    writeAddedModels({
+      "test-provider": {
+        api_key: "key-123",
+        models: ["model-a", "model-b"],
+      },
+    });
+    const reg = makeRegistry();
+    reg.updateModelEntry("test-provider", "model-a", {
+      pricing: {
+        currency: "CNY",
+        input: 2.5,
+        cache_read: 0.5,
+        cache_write: null,
+        output: 12,
+        source_url: " https://example.com/pricing ",
+      },
+    });
+
+    let raw = readAddedModels();
+    expect(raw["test-provider"].models[0]).toMatchObject({
+      id: "model-a",
+      pricing: {
+        currency: "CNY",
+        unit: "per_million_tokens",
+        input: 2.5,
+        cache_read: 0.5,
+        cache_write: null,
+        output: 12,
+        source_url: "https://example.com/pricing",
+        origin: "custom",
+      },
+    });
+    expect(raw["test-provider"].models[1]).toBe("model-b");
+
+    reg.updateModelEntry("test-provider", "model-a", { pricing: null });
+    raw = readAddedModels();
+    expect(raw["test-provider"].models[0]).toEqual({ id: "model-a", pricing: null });
+  });
+
   it("persists controlled protocol capabilities and filters unknown compat fields", () => {
     writeAddedModels({
       "test-provider": {

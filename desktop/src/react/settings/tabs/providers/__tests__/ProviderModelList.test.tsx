@@ -483,4 +483,68 @@ describe('ProviderModelList', () => {
     });
     },
   );
+
+  it('edits pricing on the individual model and submits a model-level pricing object', async () => {
+    mocks.hanaFetch.mockResolvedValue(jsonResponse({ models: [] }));
+    render(
+      <ProviderModelList
+        providerId="custom-api"
+        summary={{
+          type: 'api-key',
+          auth_type: 'api-key',
+          display_name: 'Custom API',
+          base_url: 'https://example.com/v1',
+          api: 'openai-completions',
+          api_key: 'sk-test',
+          models: ['model-a'],
+          custom_models: [],
+          has_credentials: true,
+          supports_oauth: false,
+          can_delete: true,
+        }}
+        providerPricing={{
+          currency: 'CNY',
+          unit: 'per_million_tokens',
+          source_url: 'https://example.com/pricing',
+          source_label: 'Preset',
+          models: {
+            'model-a': {
+              input: 2,
+              cache_read: 0.5,
+              output: 8,
+            },
+          },
+        }}
+        onRefresh={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'settings.api.editModel' }));
+    const priceInputs = screen.getAllByRole('spinbutton').slice(-4);
+    expect(priceInputs[0]).toHaveValue(2);
+    expect(priceInputs[1]).toHaveValue(8);
+    expect(priceInputs[2]).toHaveValue(0.5);
+
+    fireEvent.change(priceInputs[0], { target: { value: '3.25' } });
+    fireEvent.change(priceInputs[1], { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'settings.api.save' }));
+
+    await waitFor(() => {
+      const updateCall = mocks.hanaFetch.mock.calls.find(([url, options]) => (
+        String(url).includes('/api/providers/custom-api/models/model-a')
+        && options?.method === 'PUT'
+      ));
+      const body = JSON.parse(String(updateCall?.[1]?.body));
+      expect(body.pricing).toMatchObject({
+        currency: 'CNY',
+        unit: 'per_million_tokens',
+        input: 3.25,
+        cache_read: 0.5,
+        cache_write: null,
+        output: 12,
+        source_url: 'https://example.com/pricing',
+        origin: 'custom',
+      });
+    });
+  });
 });

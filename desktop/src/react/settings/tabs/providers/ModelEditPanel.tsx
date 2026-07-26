@@ -3,7 +3,8 @@ import { useSettingsStore } from '../../store';
 import { t, lookupModelMeta, CONTEXT_PRESETS, OUTPUT_PRESETS } from '../../helpers';
 import { hanaFetch } from '../../api';
 import { ComboInput } from '../../widgets/ComboInput';
-import { Toggle } from '@/ui';
+import { SelectWidget, Toggle } from '@/ui';
+import type { ModelPricing, ProviderPricing, PricingCurrency } from '../../../../../../shared/provider-pricing.ts';
 import styles from '../../Settings.module.css';
 
 function finiteNumber(value: unknown): number | undefined {
@@ -18,10 +19,31 @@ function firstNumber(meta: Record<string, unknown>, keys: string[]): number | un
   return undefined;
 }
 
-export function ModelEditPanel({ modelId, providerId, modelMeta, anchorEl, onClose, onRefresh }: {
+function pricingValue(value: number | null | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
+}
+
+function parseOptionalPrice(value: string): number | null {
+  const normalized = value.trim();
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new Error(t('settings.providers.pricingInvalid'));
+  }
+  return parsed;
+}
+
+function plainPricing(value: unknown): ModelPricing | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as ModelPricing
+    : null;
+}
+
+export function ModelEditPanel({ modelId, providerId, modelMeta, providerPricing, anchorEl, onClose, onRefresh }: {
   modelId: string;
   providerId: string;
   modelMeta?: Record<string, unknown>;
+  providerPricing?: ProviderPricing | null;
   anchorEl: HTMLElement | null;
   onClose: () => void;
   onRefresh?: () => Promise<void>;
@@ -51,6 +73,21 @@ export function ModelEditPanel({ modelId, providerId, modelMeta, anchorEl, onClo
   const [audio, setAudio] = useState<boolean>(meta.audio === true);
   const [reasoning, setReasoning] = useState<boolean>(meta.reasoning === true);
   const [dirtyCapabilities, setDirtyCapabilities] = useState<Record<string, boolean>>({});
+  const storedPricing = plainPricing(userMeta.pricing);
+  const inheritedPricing = storedPricing
+    || providerPricing?.models?.[modelId]
+    || providerPricing;
+  const [pricingCurrency, setPricingCurrency] = useState<PricingCurrency>(
+    inheritedPricing?.currency || providerPricing?.currency || 'CNY',
+  );
+  const [pricingInput, setPricingInput] = useState(pricingValue(inheritedPricing?.input));
+  const [pricingCacheRead, setPricingCacheRead] = useState(pricingValue(inheritedPricing?.cache_read));
+  const [pricingCacheWrite, setPricingCacheWrite] = useState(pricingValue(inheritedPricing?.cache_write));
+  const [pricingOutput, setPricingOutput] = useState(pricingValue(inheritedPricing?.output));
+  const [pricingSourceUrl, setPricingSourceUrl] = useState(
+    storedPricing?.source_url || providerPricing?.source_url || '',
+  );
+  const [pricingDirty, setPricingDirty] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<React.CSSProperties>({});
 
@@ -61,7 +98,8 @@ export function ModelEditPanel({ modelId, providerId, modelMeta, anchorEl, onClo
       top: '50%',
       transform: 'translate(-50%, -50%)',
       zIndex: 9999,
-      width: 360,
+      width: 440,
+      maxWidth: 'calc(100vw - 32px)',
     });
   }, [anchorEl]);
 
@@ -79,6 +117,25 @@ export function ModelEditPanel({ modelId, providerId, modelMeta, anchorEl, onClo
     if (dirtyCapabilities.reasoning) entry.reasoning = reasoning;
 
     try {
+      if (pricingDirty) {
+        const input = parseOptionalPrice(pricingInput);
+        const cacheRead = parseOptionalPrice(pricingCacheRead);
+        const cacheWrite = parseOptionalPrice(pricingCacheWrite);
+        const output = parseOptionalPrice(pricingOutput);
+        const hasPrice = [input, cacheRead, cacheWrite, output].some(value => value !== null);
+        entry.pricing = hasPrice ? {
+          currency: pricingCurrency,
+          unit: 'per_million_tokens',
+          input,
+          cache_read: cacheRead,
+          cache_write: cacheWrite,
+          output,
+          source_url: pricingSourceUrl.trim() || null,
+          source_label: t('settings.providers.pricingCustomSource'),
+          checked_at: new Date().toISOString().slice(0, 10),
+          origin: 'custom',
+        } : null;
+      }
       await hanaFetch(`/api/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -136,6 +193,66 @@ export function ModelEditPanel({ modelId, providerId, modelMeta, anchorEl, onClo
         <div className={styles['pv-model-edit-field']}>
           <label className={styles['pv-model-edit-label']}>{t('settings.api.reasoning')}</label>
           <Toggle ariaLabel={t('settings.api.reasoning')} on={reasoning} onChange={(value) => { setReasoning(value); setDirtyCapabilities(prev => ({ ...prev, reasoning: true })); }} />
+        </div>
+      </div>
+      <div className={styles['pv-model-pricing-section']}>
+        <div className={styles['pv-model-pricing-heading']}>
+          <span>{t('settings.providers.pricingTitle')}</span>
+          <span>{t('settings.providers.pricingHint')}</span>
+        </div>
+        <div className={styles['pv-model-pricing-grid']}>
+          {[
+            [t('settings.providers.pricingInput'), pricingInput, setPricingInput],
+            [t('settings.providers.pricingOutput'), pricingOutput, setPricingOutput],
+            [t('settings.providers.pricingCacheRead'), pricingCacheRead, setPricingCacheRead],
+            [t('settings.providers.pricingCacheWrite'), pricingCacheWrite, setPricingCacheWrite],
+          ].map(([label, value, setter]) => (
+            <div className={styles['pv-model-edit-field']} key={label as string}>
+              <label className={styles['pv-model-edit-label']}>{label as string}</label>
+              <input
+                className={styles['settings-input']}
+                type="number"
+                min="0"
+                step="any"
+                value={value as string}
+                onChange={(event) => {
+                  (setter as (next: string) => void)(event.target.value);
+                  setPricingDirty(true);
+                }}
+                placeholder="0.00"
+              />
+            </div>
+          ))}
+        </div>
+        <div className={styles['pv-model-pricing-meta']}>
+          <div className={styles['pv-model-edit-field']}>
+            <label className={styles['pv-model-edit-label']}>{t('settings.providers.pricingCurrency')}</label>
+            <SelectWidget
+              options={[
+                { value: 'CNY', label: t('settings.providers.pricingCny') },
+                { value: 'USD', label: t('settings.providers.pricingUsd') },
+              ]}
+              value={pricingCurrency}
+              onChange={(value) => {
+                setPricingCurrency(value as PricingCurrency);
+                setPricingDirty(true);
+              }}
+              placeholder={t('settings.providers.pricingCurrency')}
+            />
+          </div>
+          <div className={styles['pv-model-edit-field']}>
+            <label className={styles['pv-model-edit-label']}>{t('settings.providers.pricingSource')}</label>
+            <input
+              className={styles['settings-input']}
+              type="url"
+              value={pricingSourceUrl}
+              onChange={(event) => {
+                setPricingSourceUrl(event.target.value);
+                setPricingDirty(true);
+              }}
+              placeholder="https://provider.example.com/pricing"
+            />
+          </div>
         </div>
       </div>
       <div className={styles['pv-model-edit-actions']}>

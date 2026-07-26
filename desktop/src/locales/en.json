@@ -1562,7 +1562,7 @@
       "configIncomplete": "This provider config is incomplete. Fill API Key, Base URL, and add or fetch models.",
       "selectHint": "Select a provider to view details",
       "addCustom": "Add Custom Provider",
-      "pricingTitle": "Token pricing",
+      "pricingTitle": "Model token pricing",
       "pricingHint": "Per 1M tokens; fields may be left blank",
       "pricingCurrency": "Currency",
       "pricingCny": "Chinese yuan ¥",
@@ -1572,7 +1572,8 @@
       "pricingCacheWrite": "Cache write",
       "pricingOutput": "Output",
       "pricingSource": "Pricing source (optional)",
-      "pricingCustomSource": "Custom provider pricing",
+      "pricingCustomSource": "Custom model pricing",
+      "pricingInvalid": "Prices must be numbers greater than or equal to 0",
       "noKey": "Not configured",
       "remove": "Remove",
       "deleteConfirm": "Delete provider {name}? Associated models will be removed."

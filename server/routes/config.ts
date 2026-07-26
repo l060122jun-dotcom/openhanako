@@ -65,7 +65,10 @@ import { denySecretMutationWithoutScope, denyWithoutScope } from "../http/capabi
 import { recordSecurityAuditEvent } from "../http/security-audit.ts";
 import { readUserProfile, writeUserProfile } from "../../lib/user-profile-store.ts";
 import { ProviderPricingStore } from "../../core/provider-pricing-store.ts";
-import { DEFAULT_PROVIDER_PRICING_CATALOG } from "../../shared/provider-pricing.ts";
+import {
+  DEFAULT_PROVIDER_PRICING_CATALOG,
+  mergeProviderModelPricing,
+} from "../../shared/provider-pricing.ts";
 
 function hasOwn(value: any, key: string) {
   return !!value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, key);
@@ -222,6 +225,7 @@ export function createConfigRoute(engine: any) {
       const providerEntries: Record<string, any> = {};
       for (const [name, p] of Object.entries(rawProviders) as [string, any][]) {
         const entry = engine.providerRegistry.get(name);
+        const basePricing = p.pricing || pricingCatalog.providers[name] || null;
         providerEntries[name] = {
           base_url: p.base_url || entry?.baseUrl || "",
           api: p.api || entry?.api || "",
@@ -229,7 +233,7 @@ export function createConfigRoute(engine: any) {
           headers: maskProviderHeaders(p.headers || {}),
           models: p.models || [],
           model_count: (p.models || []).length,
-          pricing: p.pricing || pricingCatalog.providers[name] || null,
+          pricing: mergeProviderModelPricing(basePricing, p.models),
         };
       }
       config.providers = providerEntries;

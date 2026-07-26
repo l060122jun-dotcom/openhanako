@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ProviderPricingStore } from '../core/provider-pricing-store.ts';
 import {
   DEFAULT_PROVIDER_PRICING_CATALOG,
+  mergeProviderModelPricing,
   mergeProviderPricing,
   resolveTimePricing,
   resolveTokenRate,
@@ -35,6 +36,41 @@ describe('provider pricing', () => {
       cacheWrite: 0,
       output: 100,
     });
+  });
+
+  it('overrides one model without changing the provider or sibling model pricing', () => {
+    const providerPricing = mergeProviderModelPricing(
+      DEFAULT_PROVIDER_PRICING_CATALOG.providers.jojocode,
+      [
+        {
+          id: 'gpt-5.6-sol',
+          pricing: {
+            currency: 'CNY',
+            unit: 'per_million_tokens',
+            input: 10,
+            cache_read: 1,
+            cache_write: null,
+            output: 50,
+            source_label: 'Custom model pricing',
+            origin: 'custom',
+          },
+        },
+      ],
+    );
+
+    expect(resolveTokenRate(
+      { jojocode: providerPricing! },
+      'jojocode',
+      'gpt-5.6-sol',
+    )).toMatchObject({
+      currency: 'CNY',
+      input: 10,
+      cacheRead: 1,
+      output: 50,
+    });
+    expect(providerPricing?.models['gpt-5.6']).toEqual(
+      DEFAULT_PROVIDER_PRICING_CATALOG.providers.jojocode.models['gpt-5.6'],
+    );
   });
 
   it('applies DeepSeek peak pricing per request timestamp in Asia/Shanghai', () => {
