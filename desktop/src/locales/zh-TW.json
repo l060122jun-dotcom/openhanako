@@ -1496,7 +1496,7 @@
       "configIncomplete": "此供應商設定不完整，請補齊 API Key、Base URL，並新增或讀取模型。",
       "selectHint": "選擇一個供應商查看詳情",
       "addCustom": "新增自訂供應商",
-      "pricingTitle": "Token 定價",
+      "pricingTitle": "模型 Token 定價",
       "pricingHint": "每 100 萬 Token，可留空",
       "pricingCurrency": "幣別",
       "pricingCny": "人民幣 ¥",
@@ -1506,7 +1506,8 @@
       "pricingCacheWrite": "快取寫入",
       "pricingOutput": "輸出",
       "pricingSource": "價格來源（選填）",
-      "pricingCustomSource": "自訂供應商定價",
+      "pricingCustomSource": "自訂模型定價",
+      "pricingInvalid": "單價必須是大於或等於 0 的數字",
       "noKey": "未設定",
       "remove": "移除",
       "deleteConfirm": "確定刪除供應商 {name}？相關模型將一併清除。"

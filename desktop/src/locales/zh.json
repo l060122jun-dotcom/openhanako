@@ -1562,7 +1562,7 @@
       "configIncomplete": "该供应商配置不完整，请补全 API Key、Base URL，并添加或读取模型。",
       "selectHint": "选择一个供应商查看详情",
       "addCustom": "添加自定义供应商",
-      "pricingTitle": "Token 定价",
+      "pricingTitle": "模型 Token 定价",
       "pricingHint": "每 100 万 Token，可留空",
       "pricingCurrency": "币种",
       "pricingCny": "人民币 ¥",
@@ -1572,7 +1572,8 @@
       "pricingCacheWrite": "缓存写入",
       "pricingOutput": "输出",
       "pricingSource": "价格来源（可选）",
-      "pricingCustomSource": "自定义供应商定价",
+      "pricingCustomSource": "自定义模型定价",
+      "pricingInvalid": "单价必须是大于或等于 0 的数字",
       "noKey": "未配置",
       "remove": "移除",
       "deleteConfirm": "确定删除供应商 {name}？相关模型将一并清除。"

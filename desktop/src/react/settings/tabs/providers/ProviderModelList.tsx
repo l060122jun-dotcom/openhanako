@@ -6,6 +6,7 @@ import { invalidateConfigCache } from '../../../hooks/use-config';
 import { t, formatContext, lookupModelMeta } from '../../helpers';
 import { useAnchoredDropdown } from '../../hooks/useAnchoredDropdown';
 import { ModelEditPanel } from './ModelEditPanel';
+import type { ProviderPricing } from '../../../../../../shared/provider-pricing.ts';
 import styles from '../../Settings.module.css';
 
 interface DiscoveredModel {
@@ -121,9 +122,10 @@ function CapabilityIcon({ kind }: { kind: CapabilityKind }) {
   );
 }
 
-export function ProviderModelList({ providerId, summary, onRefresh }: {
+export function ProviderModelList({ providerId, summary, providerPricing, onRefresh }: {
   providerId: string;
   summary: ProviderSummary;
+  providerPricing?: ProviderPricing | null;
   onRefresh: () => Promise<void>;
 }) {
   const showToast = useSettingsStore(s => s.showToast);
@@ -316,6 +318,7 @@ export function ProviderModelList({ providerId, summary, onRefresh }: {
               modelId={editing.id}
               providerId={providerId}
               modelMeta={editingModelMeta}
+              providerPricing={providerPricing}
               anchorEl={editing.anchor}
               onClose={() => setEditing(null)}
               onRefresh={onRefresh}

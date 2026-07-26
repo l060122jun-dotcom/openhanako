@@ -1496,7 +1496,7 @@
       "configIncomplete": "이 Provider 설정이 완전하지 않아요. API Key, Base URL을 채우고 모델을 추가하거나 가져오세요.",
       "selectHint": "Provider를 선택하면 상세 정보를 볼 수 있어요",
       "addCustom": "커스텀 Provider 추가",
-      "pricingTitle": "Token 요금",
+      "pricingTitle": "모델 Token 요금",
       "pricingHint": "100만 Token당, 비워 둘 수 있음",
       "pricingCurrency": "통화",
       "pricingCny": "중국 위안 ¥",
@@ -1506,7 +1506,8 @@
       "pricingCacheWrite": "캐시 쓰기",
       "pricingOutput": "출력",
       "pricingSource": "요금 출처(선택)",
-      "pricingCustomSource": "커스텀 공급자 요금",
+      "pricingCustomSource": "커스텀 모델 요금",
+      "pricingInvalid": "요금은 0 이상의 숫자여야 합니다",
       "noKey": "미설정",
       "remove": "제거",
       "deleteConfirm": "Provider {name}을(를) 삭제할까요? 연결된 모델도 함께 제거돼요."

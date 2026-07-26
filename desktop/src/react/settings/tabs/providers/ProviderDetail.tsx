@@ -6,6 +6,7 @@ import { t } from '../../helpers';
 import { OAuthCredentials } from './OAuthCredentials';
 import { ApiKeyCredentials } from './ApiKeyCredentials';
 import { ProviderModelList } from './ProviderModelList';
+import type { ProviderPricing } from '../../../../../../shared/provider-pricing.ts';
 import styles from '../../Settings.module.css';
 
 export function ProviderDetail({ providerId, summary, providerConfig, isPresetSetup, presetInfo, onRefresh }: {
@@ -16,6 +17,10 @@ export function ProviderDetail({ providerId, summary, providerConfig, isPresetSe
   presetInfo?: { label: string; value: string; url?: string; api?: string; local?: boolean };
   onRefresh: () => Promise<void>;
 }) {
+  const providerPricing = providerConfig?.pricing && typeof providerConfig.pricing === 'object'
+    ? providerConfig.pricing as ProviderPricing
+    : null;
+
   return (
     <div className={styles['pv-detail-inner']}>
       <div className={styles['pv-detail-header']}>
@@ -46,7 +51,12 @@ export function ProviderDetail({ providerId, summary, providerConfig, isPresetSe
           onRefresh={onRefresh}
         />
       )}
-      <ProviderModelList providerId={providerId} summary={summary} onRefresh={onRefresh} />
+      <ProviderModelList
+        providerId={providerId}
+        summary={summary}
+        providerPricing={providerPricing}
+        onRefresh={onRefresh}
+      />
     </div>
   );
 }

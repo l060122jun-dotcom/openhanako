@@ -30,7 +30,10 @@ export interface ModelPricing {
   cache_write?: number | null;
   output?: number | null;
   value?: number | null;
+  source_url?: string | null;
   source_label?: string;
+  checked_at?: string;
+  origin?: 'builtin' | 'custom';
   time_pricing?: TimePricingRule;
 }
 
@@ -442,13 +445,14 @@ export function resolveTokenRate(
   const providerPricing = providerCandidates(providerId)
     .map(candidate => pricing[candidate])
     .find(Boolean);
-  if (!providerPricing || providerPricing.unit !== 'per_million_tokens') return null;
+  if (!providerPricing) return null;
 
   const normalizedModel = modelId.trim().toLowerCase();
-  const modelPricing = Object.entries(providerPricing.models || {})
-    .find(([candidate]) => candidate.toLowerCase() === normalizedModel)?.[1]
-    || providerPricing;
-  if (modelPricing.unit && modelPricing.unit !== 'per_million_tokens') return null;
+  const modelOverride = Object.entries(providerPricing.models || {})
+    .find(([candidate]) => candidate.toLowerCase() === normalizedModel)?.[1];
+  const modelPricing = modelOverride || providerPricing;
+  const unit = modelPricing.unit || providerPricing.unit;
+  if (unit !== 'per_million_tokens') return null;
 
   const hasTokenPrice = [
     modelPricing.input,
@@ -472,6 +476,45 @@ export function resolveTokenRate(
     source: `${modelPricing.source_label || providerPricing.source_label}${
       timePricing ? ` · ${timePricing.label} ×${multiplier}` : ''
     }`,
+  };
+}
+
+export function mergeProviderModelPricing(
+  providerPricing: ProviderPricing | null | undefined,
+  models: unknown,
+): ProviderPricing | null {
+  const overrides: Record<string, ModelPricing> = {};
+  if (Array.isArray(models)) {
+    for (const model of models) {
+      if (!model || typeof model !== 'object' || Array.isArray(model)) continue;
+      const entry = model as Record<string, unknown>;
+      const modelId = typeof entry.id === 'string' ? entry.id.trim() : '';
+      const pricing = entry.pricing;
+      if (!modelId || !pricing || typeof pricing !== 'object' || Array.isArray(pricing)) continue;
+      overrides[modelId] = structuredClone(pricing as ModelPricing);
+    }
+  }
+  if (Object.keys(overrides).length === 0) {
+    return providerPricing ? structuredClone(providerPricing) : null;
+  }
+
+  const firstOverride = Object.values(overrides)[0];
+  const base: ProviderPricing = providerPricing
+    ? structuredClone(providerPricing)
+    : {
+        currency: firstOverride.currency || 'USD',
+        unit: 'per_million_tokens',
+        source_url: null,
+        source_label: 'Custom model pricing',
+        origin: 'custom',
+        models: {},
+      };
+  return {
+    ...base,
+    models: {
+      ...(base.models || {}),
+      ...overrides,
+    },
   };
 }
 

@@ -5096,40 +5096,46 @@ a.about-link:hover {
     letter-spacing: 0.02em;
 }
 
-.pv-pricing-section {
+.pv-model-pricing-section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-12);
-    padding: var(--space-16);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card, 8px);
-    background: color-mix(in srgb, var(--bg-card) 86%, var(--bg) 14%);
+    gap: var(--space-8);
+    margin-top: 2px;
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--border);
 }
 
-.pv-pricing-heading {
+.pv-model-pricing-heading {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-12);
+    gap: var(--space-8);
     color: var(--text);
-    font-size: var(--fs-body);
+    font-size: var(--fs-caption);
     font-weight: 500;
 }
 
-.pv-pricing-hint {
+.pv-model-pricing-heading > span:last-child {
     color: var(--text-muted);
-    font-size: var(--fs-caption);
+    font-size: var(--fs-hint);
     font-weight: 400;
 }
 
-.pv-pricing-grid {
+.pv-model-pricing-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px var(--space-12);
+    gap: var(--space-8);
+}
+
+.pv-model-pricing-meta {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: var(--space-8);
 }
 
 @media (max-width: 640px) {
-    .pv-pricing-grid {
+    .pv-model-pricing-grid,
+    .pv-model-pricing-meta {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -5468,6 +5474,8 @@ a.about-link:hover {
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
 }
 
 .pv-model-edit-field {

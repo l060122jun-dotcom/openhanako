@@ -62,6 +62,52 @@ function isPlainObject(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function invalidModelPricing(modelId, detail) {
+  const error: any = new Error(`Invalid pricing for model "${modelId}": ${detail}`);
+  error.code = "INVALID_PROVIDER_MODEL_METADATA";
+  error.statusCode = 400;
+  return error;
+}
+
+function normalizeModelPricing(value, modelId) {
+  if (value === null) return null;
+  if (!isPlainObject(value)) {
+    throw invalidModelPricing(modelId, "expected an object or null");
+  }
+  if (value.currency !== "CNY" && value.currency !== "USD") {
+    throw invalidModelPricing(modelId, "currency must be CNY or USD");
+  }
+
+  const pricing: any = {
+    currency: value.currency,
+    unit: "per_million_tokens",
+    source_url: typeof value.source_url === "string" && value.source_url.trim()
+      ? value.source_url.trim()
+      : null,
+    source_label: typeof value.source_label === "string" && value.source_label.trim()
+      ? value.source_label.trim()
+      : "Custom model pricing",
+    checked_at: typeof value.checked_at === "string" && value.checked_at.trim()
+      ? value.checked_at.trim()
+      : new Date().toISOString().slice(0, 10),
+    origin: "custom",
+  };
+  let hasPrice = false;
+  for (const key of ["input", "cache_read", "cache_write", "output"]) {
+    const rate = value[key];
+    if (rate === null || rate === undefined || rate === "") {
+      pricing[key] = null;
+      continue;
+    }
+    if (typeof rate !== "number" || !Number.isFinite(rate) || rate < 0) {
+      throw invalidModelPricing(modelId, `${key} must be a finite number greater than or equal to 0`);
+    }
+    pricing[key] = rate;
+    hasPrice = true;
+  }
+  return hasPrice ? pricing : null;
+}
+
 function cloneData(value) {
   return structuredClone(value);
 }
@@ -1693,7 +1739,7 @@ export class ProviderRegistry {
    * 裸字符串条目会被升级为对象
    * @param {string} providerId
    * @param {string} modelId
-   * @param {{ name?: string, api?: string, context?: number, contextWindow?: number, maxOutput?: number, maxTokens?: number, maxOutputTokens?: number, image?: boolean, video?: boolean, audio?: boolean, reasoning?: boolean, xhigh?: boolean, thinkingLevels?: string[], thinkingLevelMap?: object, defaultThinkingLevel?: string, compat?: object, toolUse?: object, visionCapabilities?: object }} meta
+   * @param {{ name?: string, api?: string, context?: number, contextWindow?: number, maxOutput?: number, maxTokens?: number, maxOutputTokens?: number, image?: boolean, video?: boolean, audio?: boolean, reasoning?: boolean, xhigh?: boolean, thinkingLevels?: string[], thinkingLevelMap?: object, defaultThinkingLevel?: string, compat?: object, toolUse?: object, visionCapabilities?: object, pricing?: object|null }} meta
    */
   updateModelEntry(providerId, modelId, meta) {
     const { ownerProviderId, rawProvider, models } = this._providerConfigForModelMutation(providerId);
@@ -1727,6 +1773,9 @@ export class ProviderRegistry {
     if (toolUse) safe.toolUse = toolUse;
     const visionCapabilities = normalizeVisionCapabilities(meta?.visionCapabilities);
     if (visionCapabilities) safe.visionCapabilities = visionCapabilities;
+    if (meta?.pricing !== undefined) {
+      safe.pricing = normalizeModelPricing(meta.pricing, modelId);
+    }
 
     let found = false;
     const nextModels = models.map((m) => {
